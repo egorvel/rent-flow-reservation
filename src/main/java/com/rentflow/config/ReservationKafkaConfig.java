@@ -13,7 +13,7 @@ import com.rentflow.properties.ReservationProperties;
 public class ReservationKafkaConfig {
 
     @Bean
-    @Profile("local")
+    @Profile("local & !kafka-secured")
     NewTopic reservationCancellationTopic(ReservationProperties properties) {
         return TopicBuilder.name(properties.cancellation().topic())
                 .partitions(3)

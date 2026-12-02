@@ -11,7 +11,7 @@ Container smoke checks also require Bash, `curl`, `jq`, and `setfacl` (`acl` pac
 ## Run locally
 
 For the complete Keycloak, Inventory, Kafka, and observability stack, follow
-[Common's setup](../rent-flow-common/README.md#local-keycloak).
+[Common's setup](../rent-flow-common/README.md#setup).
 
 This repository's Compose stack runs Reservation, PostgreSQL, and an Inventory stub. It requires
 an external Keycloak; cancellation events remain in the outbox until Kafka is available.
@@ -73,6 +73,24 @@ SERVER_PORT=8082 \
 
 This uses Inventory on port 8080 and Kafka on port 9092 from Common; adjust their addresses as
 needed. A packaged application runs with `java -jar target/reservation.jar` and the same settings.
+
+## Secured Kafka fixture
+
+Start a [Common Kafka fixture](../rent-flow-common/SECURITY_SPEC.md#21-secured-kafka-fixture).
+In your IDE or shell, use `SPRING_PROFILES_ACTIVE=local,kafka-secured`, set
+`KAFKA_BOOTSTRAP_SERVERS=localhost:<fixture-port>`, and point `RESERVATION_KAFKA_CONFIG_DIR`
+to the fixture's `kafka/fixture/ide/reservation` directory under its private state.
+
+For standalone Compose, keep the Keycloak settings above and set the fixture paths:
+
+```bash
+export RESERVATION_KAFKA_RECIPIENT_DIR="$INFRASTRUCTURE_STATE_DIR/kafka/fixture/reservation"
+export RESERVATION_KAFKA_FIXTURE_NETWORK="<fixture-project>_messaging"
+docker compose -f compose.yaml -f compose.kafka-secured.yaml up --build --detach --wait
+```
+
+The `kafka-secured` profile uses the cancellation topic provisioned by Common.
+Use `local` alone with the current Common stack.
 
 ## Configuration
 
@@ -177,6 +195,11 @@ With JDK 25 and Docker available:
 The Maven lifecycle includes unit/integration tests, architecture checks, migrations, and formatting.
 If formatting fails, run `./mvnw spotless:apply` and repeat the full lifecycle. Test reports are in
 `target/surefire-reports` and `target/failsafe-reports`.
+
+To include the secured broker test in `mvn -B -ntp clean verify`, set
+`RESERVATION_KAFKA_FIXTURE_PROJECT` to the disposable fixture's project name,
+`RESERVATION_KAFKA_FIXTURE_BOOTSTRAP_SERVERS` to its host Kafka address, and
+`RESERVATION_KAFKA_CONFIG_DIR` to its IDE config directory. The test restarts the fixture broker.
 
 The smoke script uses disposable resources and an isolated signer with the Inventory stub.
 For real Keycloak/Inventory/Kafka interoperability, run Common's `scripts/container-smoke-test.sh`.
