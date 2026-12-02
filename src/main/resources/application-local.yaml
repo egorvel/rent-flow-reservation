@@ -1,6 +1,11 @@
 spring:
   config:
-    import: optional:configtree:./.secrets/ide/
+    import:
+      - optional:configtree:./.secrets/ide/
+      - "optional:configtree:${RESERVATION_KAFKA_CONFIG_DIR:./.secrets/kafka}/"
+  kafka:
+    admin:
+      auto-create: false
   security:
     oauth2:
       resourceserver:

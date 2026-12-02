@@ -18,6 +18,7 @@ import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.rentflow.config.SecuredKafkaConfigurationValidator;
 import com.rentflow.dto.CreateReservationItemRequest;
 import com.rentflow.dto.CreateReservationsRequest;
 import com.rentflow.dto.ProblemResponse;
@@ -44,6 +45,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class OpenApiIT extends PostgresIntegrationTest {
+    @MockitoBean
+    private SecuredKafkaConfigurationValidator kafkaConfiguration;
+
     private static final String COLLECTION = "/api/v1/reservations";
     private static final String ITEM = COLLECTION + "/{id}";
     private static final String CANCELLATION = ITEM + "/cancel";

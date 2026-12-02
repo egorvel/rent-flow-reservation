@@ -17,7 +17,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 @Component
-@Profile("kafka-secured")
+@Profile("local")
 public class SecuredKafkaConfigurationValidator {
     public SecuredKafkaConfigurationValidator(
             ConfigurableEnvironment environment, ProducerFactory<?, ?> producer, KafkaAdmin admin) {

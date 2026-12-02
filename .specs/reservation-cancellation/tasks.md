@@ -44,12 +44,11 @@ graph LR
 **Scope.**
 
 - Add Spring Kafka plus the Kafka Testcontainers support needed by later relay integration tests.
-- Add validated cancellation Kafka properties and `ReservationKafkaConfig` using byte-array key
-  and value serializers.
+- Add validated cancellation Kafka properties with byte-array key and value serializers.
 - Configure `acks=all`, producer idempotence, bounded producer timeouts, and the remaining producer
   defaults from design.md §5.3.
-- Declare the three-partition source `NewTopic` only under the `local` profile; keep production
-  provisioning external and broker automatic topic creation disabled.
+- Keep automatic topic creation disabled. Common provisions the local source topic, and production
+  provisioning is external.
 - Keep Kafka out of readiness and keep producer/admin initialization lazy enough that a broker
   outage does not prevent the application from serving database-backed requests.
 
@@ -59,8 +58,9 @@ graph LR
   in-flight requests, and the specified request, delivery, and block timeouts.
 - Property-validation tests reject missing/invalid topic, timeout, and producer settings before
   relay startup.
-- Local-profile tests prove the source topic bean requests three partitions, replication factor
-  one, delete cleanup, and seven-day retention; non-local tests prove no source-topic bean exists.
+- Kafka policy verification checks the source topic has three partitions, replication factor one,
+  delete cleanup, and seven-day retention. The secured service test checks topic ownership stays
+  outside the application.
 - Health/configuration tests prove readiness remains `readinessState,db` and application startup
   does not require a reachable Kafka broker.
 - No production setting enables broker automatic topic creation or application-owned production

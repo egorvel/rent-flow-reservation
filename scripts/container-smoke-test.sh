@@ -59,11 +59,14 @@ setfacl --modify user:10001:r "$RESERVATION_CLIENT_SECRET_FILE"
 cat >"$STATE_DIR/compose.yaml" <<'YAML'
 services:
   reservation:
+    volumes: !reset []
+    networks: !reset []
     environment:
       SPRING_PROFILES_ACTIVE: test
       RESERVATION_CANCELLATION_RELAY_ENABLED: 'false'
     extra_hosts:
       - "host.docker.internal:host-gateway"
+networks: !reset {}
 YAML
 
 wait_http() {

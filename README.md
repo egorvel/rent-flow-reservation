@@ -13,8 +13,8 @@ Container smoke checks also require Bash, `curl`, `jq`, and `setfacl` (`acl` pac
 For the complete Keycloak, Inventory, Kafka, and observability stack, follow
 [Common's setup](../rent-flow-common/README.md#setup).
 
-This repository's Compose stack runs Reservation, PostgreSQL, and an Inventory stub. It requires
-an external Keycloak; cancellation events remain in the outbox until Kafka is available.
+Standalone Compose runs Reservation, PostgreSQL, and an Inventory stub. It connects to
+Common's secured Kafka and requires reachable Keycloak endpoints.
 
 ### Security setup
 
@@ -34,6 +34,9 @@ read-only into `/run/secrets/`. Use Common's recipient delivery; refresh the rec
 recreate Reservation after credential rotation. Keep credentials out of committed configuration.
 
 ### Compose
+
+For a custom Common project or state directory, set `RENTFLOW_KAFKA_NETWORK` to its messaging
+network and `RESERVATION_KAFKA_RECIPIENT_DIR` to its `runtime/reservation` directory.
 
 ```bash
 docker compose up --build --detach --wait
@@ -66,31 +69,13 @@ SPRING_PROFILES_ACTIVE=local \
 SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5433/rentflow \
 SPRING_DATASOURCE_USERNAME=reservation \
 SPRING_DATASOURCE_PASSWORD=reservation-local \
+RESERVATION_KAFKA_CONFIG_DIR="$(cd ../rent-flow-common && pwd)/.secrets/infrastructure/ide/reservation" \
 INVENTORY_BASE_URL=http://localhost:8080 \
 SERVER_PORT=8082 \
 ./mvnw -B -ntp spring-boot:run
 ```
 
-This uses Inventory on port 8080 and Kafka on port 9092 from Common; adjust their addresses as
-needed. A packaged application runs with `java -jar target/reservation.jar` and the same settings.
-
-## Secured Kafka fixture
-
-Start a [Common Kafka fixture](../rent-flow-common/SECURITY_SPEC.md#21-secured-kafka-fixture).
-In your IDE or shell, use `SPRING_PROFILES_ACTIVE=local,kafka-secured`, set
-`KAFKA_BOOTSTRAP_SERVERS=localhost:<fixture-port>`, and point `RESERVATION_KAFKA_CONFIG_DIR`
-to the fixture's `kafka/fixture/ide/reservation` directory under its private state.
-
-For standalone Compose, keep the Keycloak settings above and set the fixture paths:
-
-```bash
-export RESERVATION_KAFKA_RECIPIENT_DIR="$INFRASTRUCTURE_STATE_DIR/kafka/fixture/reservation"
-export RESERVATION_KAFKA_FIXTURE_NETWORK="<fixture-project>_messaging"
-docker compose -f compose.yaml -f compose.kafka-secured.yaml up --build --detach --wait
-```
-
-The `kafka-secured` profile uses the cancellation topic provisioned by Common.
-Use `local` alone with the current Common stack.
+Set `KAFKA_BOOTSTRAP_SERVERS` for a custom Common Kafka host port. A packaged application runs with `java -jar target/reservation.jar` and the same settings.
 
 ## Configuration
 
@@ -196,10 +181,11 @@ The Maven lifecycle includes unit/integration tests, architecture checks, migrat
 If formatting fails, run `./mvnw spotless:apply` and repeat the full lifecycle. Test reports are in
 `target/surefire-reports` and `target/failsafe-reports`.
 
-To include the secured broker test in `mvn -B -ntp clean verify`, set
-`RESERVATION_KAFKA_FIXTURE_PROJECT` to the disposable fixture's project name,
-`RESERVATION_KAFKA_FIXTURE_BOOTSTRAP_SERVERS` to its host Kafka address, and
-`RESERVATION_KAFKA_CONFIG_DIR` to its IDE config directory. The test restarts the fixture broker.
+To include the secured broker test, provision a disposable Common Compose project named
+`rentflow-kafka-test-<name>` with its own infrastructure state and Kafka port. Set
+`RENTFLOW_KAFKA_TEST_PROJECT`, `RENTFLOW_KAFKA_TEST_BOOTSTRAP_SERVERS`, and
+`RESERVATION_KAFKA_CONFIG_DIR` to its project name, host address, and `ide/reservation` path.
+The test restarts that broker.
 
 The smoke script uses disposable resources and an isolated signer with the Inventory stub.
 For real Keycloak/Inventory/Kafka interoperability, run Common's `scripts/container-smoke-test.sh`.

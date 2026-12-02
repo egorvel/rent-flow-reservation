@@ -59,10 +59,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
             "reservation.cancellation.retry.initial-backoff=100ms",
             "reservation.cancellation.retry.jitter=0"
         })
-@ActiveProfiles({"test", "local", "kafka-secured"})
-@EnabledIfEnvironmentVariable(
-        named = "RESERVATION_KAFKA_FIXTURE_PROJECT",
-        matches = "rentflow-kafka-fixture-[a-z0-9][a-z0-9-]*")
+@ActiveProfiles({"test", "local"})
+@EnabledIfEnvironmentVariable(named = "RENTFLOW_KAFKA_TEST_PROJECT", matches = "rentflow-kafka-test-[a-z0-9][a-z0-9-]*")
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 class ReservationSecuredKafkaIT extends PostgresIntegrationTest {
     private static final String TOPIC = "rentflow.reservation.cancelled.v1";
@@ -91,9 +89,8 @@ class ReservationSecuredKafkaIT extends PostgresIntegrationTest {
     private KafkaTemplate<byte[], byte[]> kafka;
 
     @DynamicPropertySource
-    static void fixtureBootstrap(DynamicPropertyRegistry registry) {
-        registry.add(
-                "spring.kafka.bootstrap-servers", () -> System.getenv("RESERVATION_KAFKA_FIXTURE_BOOTSTRAP_SERVERS"));
+    static void testBrokerBootstrap(DynamicPropertyRegistry registry) {
+        registry.add("spring.kafka.bootstrap-servers", () -> System.getenv("RENTFLOW_KAFKA_TEST_BOOTSTRAP_SERVERS"));
     }
 
     @Test
@@ -116,7 +113,7 @@ class ReservationSecuredKafkaIT extends PostgresIntegrationTest {
             assertPublished(cancellationEvent, reader, 1);
 
             DockerClient docker = DockerClientFactory.instance().client();
-            String project = System.getenv("RESERVATION_KAFKA_FIXTURE_PROJECT");
+            String project = System.getenv("RENTFLOW_KAFKA_TEST_PROJECT");
             String broker = docker.inspectContainerCmd(project + "-rentflow-kafka-1")
                     .exec()
                     .getId();
@@ -196,7 +193,7 @@ class ReservationSecuredKafkaIT extends PostgresIntegrationTest {
                 }
             }
         }
-        throw new AssertionError("Cancellation event was not visible to the fixture consumer");
+        throw new AssertionError("Cancellation event was not visible to the test consumer");
     }
 
     private static void awaitBroker(DockerClient docker, String broker) throws InterruptedException {
@@ -212,12 +209,12 @@ class ReservationSecuredKafkaIT extends PostgresIntegrationTest {
             }
             Thread.sleep(100);
         }
-        throw new AssertionError("Secured Kafka fixture did not recover after restart");
+        throw new AssertionError("Secured Kafka test broker did not recover after restart");
     }
 
     private static Map<String, Object> inventoryReaderProperties() throws IOException {
         Path directory = Path.of(System.getenv("RESERVATION_KAFKA_CONFIG_DIR"))
-                .resolve("../../client")
+                .resolve("../../cli")
                 .normalize();
         Properties file = new Properties();
         try (Reader reader = Files.newBufferedReader(directory.resolve("inventory-events.properties"))) {
@@ -225,8 +222,7 @@ class ReservationSecuredKafkaIT extends PostgresIntegrationTest {
         }
         Map<String, Object> settings = new HashMap<>();
         file.forEach((key, value) -> settings.put(key.toString(), value));
-        settings.put("ssl.truststore.location", directory.resolve("ca.pem").toString());
-        settings.put("bootstrap.servers", System.getenv("RESERVATION_KAFKA_FIXTURE_BOOTSTRAP_SERVERS"));
+        settings.put("bootstrap.servers", System.getenv("RENTFLOW_KAFKA_TEST_BOOTSTRAP_SERVERS"));
         settings.put("group.id", GROUP);
         settings.put("auto.offset.reset", "earliest");
         settings.put("enable.auto.commit", false);

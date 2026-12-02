@@ -35,6 +35,9 @@ Reservation service. Owns time-based availability and temporary holds.
 - Make the smallest change that correctly solves the task. Do not refactor unrelated code, reformat entire files, rename public APIs, or clean up nearby code unless the task explicitly asks for it.
 - Do not make tests pass by weakening assertions, deleting tests, ignoring exceptions, increasing timeouts blindly, or suppressing errors. If a test is wrong, explain why and update it to assert the correct behavior.
 - Never print, copy, commit, or expose secrets.
+- Keep `README.md` compact and directly useful: include only brief information needed to set up,
+  run, use or troubleshoot the project. Do not add work logs, plans, lengthy descriptions or
+  explanations of implementation approaches.
 
 ## Architectural rules
 

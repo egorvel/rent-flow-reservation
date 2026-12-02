@@ -85,7 +85,7 @@ ReservationHoldExpirationScheduledService [five-second fixed delay]
   cleanup while retaining explicit cancellation operations for acknowledged events.
 - Root `ReservationProperties` in `properties` binds and validates creation and cancellation keys.
   `ReservationApplication` registers it with `@EnableConfigurationProperties`; services inject it
-  directly, while `ReservationKafkaConfig` owns producer and local-topic configuration.
+  directly. Spring Boot configures the producer, and Common provisions the local topics.
 
 Types use the `controller`, `service`, `repository`, `model`, `config`, and `properties` packages.
 Services and config may depend on properties, which have no application-layer dependencies;
@@ -451,22 +451,15 @@ not create or alter production topics.
 
 ### 7.2 Local, test, and production provisioning
 
-`ReservationKafkaConfig` declares the source `NewTopic` only under the `local` profile, with three
-partitions, replication one, delete cleanup, and seven-day retention. Inventory continues to
-declare only its own DLT locally. A missing topic never falls back to broker auto-creation.
+Common provisions the cancellation source and Inventory DLT topics through
+`local-kafka.sh policy apply` before starting Reservation. The `local` profile requires its own
+SCRAM-SHA-512 credentials and CA trust with hostname verification. Compose mounts the recipient
+files and uses `rentflow-kafka:19092`. IDE runs use the host listener and the generated
+`RESERVATION_KAFKA_CONFIG_DIR` config tree. Reservation retains pending outbox rows during outages.
 
-Kafka integration tests use `apache/kafka:4.3.1` through Testcontainers, disable automatic topic
-creation, and declare an isolated three-partition source topic in test configuration. Tests supply
-unique topic names through dynamic properties and do not depend on the common Compose broker.
-
-Production has no `NewTopic` bean. Infrastructure provisioning creates the topic with the policy
-in §7.1 before rollout and supplies bootstrap/security configuration externally.
-
-The common Compose repository must add `KAFKA_BOOTSTRAP_SERVERS=rentflow-kafka:19092` and the
-`local` profile to Reservation, and make Reservation depend on a healthy local Kafka broker. That
-repository continues to own only broker topology and wiring; this repository owns the topic bean
-and contract. This cross-repository wiring is required before the end-to-end local workflow is
-complete.
+Ordinary Kafka integration tests provision their test topics through Testcontainers. The secured
+integration test uses a disposable Common Compose project with its normal broker configuration.
+Production infrastructure provisions the topic policy in §7.1 and supplies client configuration.
 
 ## 8. Observability and health
 

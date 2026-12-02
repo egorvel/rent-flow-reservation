@@ -233,9 +233,9 @@ so that Inventory can eventually make the item available again without a manual 
 5. **Retention and cleanup.** Retain unpublished rows indefinitely and delete broker-acknowledged
    rows after 30 days in bounded daily chunks, preserving a manual-recovery window beyond the
    seven-day source retention. See `design.md` §6.
-6. **Topic provisioning.** Create the source topic explicitly under the local profile and in
-   isolated Kafka integration tests, use external production provisioning, and add Kafka wiring to
-   common Compose. See `design.md` §7.
+6. **Topic provisioning.** Common provisions the local source topic before clients start.
+   Integration tests provision their isolated topics, and production uses external provisioning.
+   See `design.md` §7.
 7. **Operations and health.** Keep Kafka outside readiness so the outbox can buffer outages; expose
    bounded publication, retry, pending-age, and cleanup telemetry without payloads or
    high-cardinality metric labels. See `design.md` §8.

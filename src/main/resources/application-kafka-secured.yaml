@@ -1,6 +1,0 @@
-spring:
-  config:
-    import: "configtree:${RESERVATION_KAFKA_CONFIG_DIR}/"
-  kafka:
-    admin:
-      auto-create: false
